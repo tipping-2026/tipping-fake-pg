@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:fakepay-test;DB_CLOSE_DELAY=-1
+pg:
+  shared-secret: test-shared-secret
+  callback-url: http://localhost:8080/api/pg/callback
+  hang-seconds: 1
+  callback:
+    timeout-ms: 500
+    retry-delays-ms: 50,50
