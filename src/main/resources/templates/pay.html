@@ -30,6 +30,7 @@
     <input type="hidden" name="expiresAt" th:value="${p.expiresAt}">
     <input type="hidden" name="sig" th:value="${p.sig}">
 
+    <th:block th:if="${p.methodCode != 'EASY'}">
     <div class="field">
       <label for="cardNumber">카드 번호</label>
       <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number"
@@ -47,15 +48,34 @@
                placeholder="123" maxlength="4" required>
       </div>
     </div>
+    </th:block>
+    <th:block th:if="${p.methodCode == 'EASY'}">
+      <div class="field">
+        <label for="phone">휴대폰 번호</label>
+        <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+               placeholder="01012345678" maxlength="13" required>
+      </div>
+      <div class="field">
+        <label for="easyPin">간편 비밀번호 6자리</label>
+        <input id="easyPin" name="easyPin" type="password" inputmode="numeric" autocomplete="one-time-code"
+               placeholder="••••••" maxlength="6" required>
+      </div>
+    </th:block>
 
     <p class="error-text" id="form-error" th:if="${error != null}" th:text="${error}" role="alert">오류</p>
 
     <button class="btn" id="submit-btn" type="submit">결제하기</button>
 
-    <details class="hint">
+    <details class="hint" th:if="${p.methodCode != 'EASY'}">
       <summary>시연용 카드 번호</summary>
       <p>아무 숫자나 입력해도 결제돼요.<br>
         거절: <code>4000 0000 0000 0002</code> 또는 <code>0000</code>으로 끝나는 번호<br>
+        한도 초과: <code>1111</code>로 끝나는 번호</p>
+    </details>
+    <details class="hint" th:if="${p.methodCode == 'EASY'}">
+      <summary>시연용 휴대폰 번호</summary>
+      <p>아무 번호나 입력해도 결제돼요.<br>
+        거절: <code>0000</code>으로 끝나는 번호<br>
         한도 초과: <code>1111</code>로 끝나는 번호</p>
     </details>
   </form>
@@ -65,11 +85,11 @@
   (function () {
     var num = document.getElementById('cardNumber');
     var exp = document.getElementById('cardExpiry');
-    num.addEventListener('input', function () {
+    if (num) num.addEventListener('input', function () {
       var d = num.value.replace(/\D/g, '').slice(0, 19);
       num.value = d.replace(/(.{4})/g, '$1 ').trim();
     });
-    exp.addEventListener('input', function () {
+    if (exp) exp.addEventListener('input', function () {
       var d = exp.value.replace(/\D/g, '').slice(0, 4);
       exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
     });

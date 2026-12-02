@@ -2,10 +2,10 @@ package com.fakepay.pg;
 
 import java.util.Set;
 
-/** 지원하는 결제 수단 코드. 지금은 카드만. */
+/** 지원하는 결제 수단 코드. 카드(CARD)와 간편결제(EASY). */
 public final class PaymentMethods {
 
-    private static final Set<String> SUPPORTED = Set.of("CARD");
+    private static final Set<String> SUPPORTED = Set.of("CARD", "EASY");
 
     private PaymentMethods() {
     }

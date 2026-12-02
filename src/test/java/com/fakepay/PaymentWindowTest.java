@@ -40,6 +40,19 @@ class PaymentWindowTest extends AbstractPgTest {
         return q;
     }
 
+    private Map<String, String> validEasy(String key) {
+        long exp = Instant.now().getEpochSecond() + 600;
+        Map<String, String> q = windowParams(key, exp);
+        q.put("methodCode", "EASY");
+        q.put("sig", HmacSigner.hmacHex(SECRET, HmacSigner.windowCanonical("7", "39000", key, "EASY", RETURN_URL,
+                RECEIVER.url(), String.valueOf(exp)).getBytes(StandardCharsets.UTF_8)));
+        return q;
+    }
+
+    private MockHttpServletRequestBuilder payEasy(Map<String, String> q, String phone, String pin) {
+        return withParams(post("/pay"), q).param("phone", phone).param("easyPin", pin);
+    }
+
     private Map<String, String> valid(String key) {
         return windowParams(key, Instant.now().getEpochSecond() + 600);
     }
@@ -242,5 +255,66 @@ class PaymentWindowTest extends AbstractPgTest {
         mvc.perform(pay(valid("P7-HOLD-1"), "4242424242424242")).andExpect(status().isFound());
 
         assertThat((System.nanoTime() - t0) / 1_000_000).isGreaterThanOrEqualTo(300);
+    }
+
+    // ---------------------------------------------------------------- 간편결제(EASY)
+
+    @Test
+    void easyWindowShowsPhoneAndPinInsteadOfCardFields() throws Exception {
+        mvc.perform(withParams(get("/pay"), validEasy("P7-HOLD-1"))).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("name=\"phone\"")))
+                .andExpect(content().string(Matchers.containsString("autocomplete=\"tel\"")))
+                .andExpect(content().string(Matchers.containsString("name=\"easyPin\"")))
+                .andExpect(content().string(Matchers.containsString("inputmode=\"numeric\"")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("name=\"cardNumber\""))))
+                .andExpect(content().string(Matchers.containsString("실제 결제가 일어나지 않아요")));
+    }
+
+    @Test
+    void easyPaymentHoldsAndCallsBackWithEasyMethodCode() throws Exception {
+        mvc.perform(payEasy(validEasy("P7-HOLD-1"), "010-1234-5678", "123456")).andExpect(status().isFound())
+                .andExpect(header().string("Location", Matchers.containsString("result=SUCCESS")));
+
+        CallbackReceiver.Received cb = RECEIVER.received().get(0);
+        assertThat(HmacSigner.verify(SECRET, cb.body().getBytes(StandardCharsets.UTF_8), cb.signature())).isTrue();
+        assertThat((String) JsonPath.read(cb.body(), "$.methodCode")).isEqualTo("EASY");
+        assertThat((String) JsonPath.read(cb.body(), "$.result")).isEqualTo("SUCCESS");
+        assertThat((String) JsonPath.read(cb.body(), "$.pgTxId")).startsWith("PGTX-");
+        getJson("/pg/admin/holds?participationId=7").andExpect(jsonPath("$[0].methodCode").value("EASY"))
+                .andExpect(jsonPath("$[0].status").value("HELD"));
+
+        // 확정은 holdIdempotencyKey 기준이라 수단과 무관하다
+        signedPost("/pg/captures", captureJson("P7-CAPTURE-1", "P7-HOLD-1", 39000))
+                .andExpect(jsonPath("$.result").value("SUCCESS")).andExpect(jsonPath("$.status").value("CAPTURED"));
+    }
+
+    @Test
+    void easyPhoneEndingWith0000IsDeclinedAnd1111IsInsufficient() throws Exception {
+        mvc.perform(payEasy(validEasy("P7-HOLD-1"), "01012340000", "123456")).andExpect(status().isFound())
+                .andExpect(header().string("Location", Matchers.containsString("result=FAIL")));
+        mvc.perform(payEasy(validEasy("P7-HOLD-2"), "01012341111", "123456")).andExpect(status().isFound());
+
+        assertThat((String) JsonPath.read(RECEIVER.received().get(0).body(), "$.failCode")).isEqualTo("CARD_DECLINED");
+        assertThat((String) JsonPath.read(RECEIVER.received().get(1).body(), "$.failCode"))
+                .isEqualTo("INSUFFICIENT_FUNDS");
+    }
+
+    @Test
+    void easyInvalidInputShowsErrorAndDoesNotConsumeTheKey() throws Exception {
+        Map<String, String> q = validEasy("P7-HOLD-1");
+        mvc.perform(payEasy(q, "12345", "123456")).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("휴대폰 번호를 확인해 주세요")));
+        mvc.perform(payEasy(q, "01012345678", "12")).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("간편 비밀번호 6자리")));
+        getJson("/pg/admin/holds").andExpect(jsonPath("$.length()").value(0));
+
+        mvc.perform(payEasy(q, "01012345678", "123456")).andExpect(status().isFound());
+    }
+
+    @Test
+    void easyHoldViaApiIsAcceptedAndReleasable() throws Exception {
+        signedPost("/pg/holds", "{\"idempotencyKey\":\"P8-HOLD-1\",\"participationId\":8,\"amount\":1000,\"methodCode\":\"EASY\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("HELD"));
+        signedPost("/pg/releases", releaseJson("P8-RELEASE-1", "P8-HOLD-1")).andExpect(jsonPath("$.status").value("RELEASED"));
     }
 }

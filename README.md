@@ -45,7 +45,12 @@ docker run -d --name fakepay -p 8090:8090 -v fakepay-data:/data \
 | GET | `/pay?participationId&amount&idempotencyKey&methodCode&returnUrl&callbackUrl&expiresAt&sig` | P-01. 서명·만료·콜백 주소 검증 후 카드 입력 화면. 같은 키 결과가 있으면 새 보류 없이 바로 `returnUrl`로 302 |
 | POST | `/pay` | 카드 입력 제출 → 보류 기록 → 서명된 서버 간 콜백 → `returnUrl&result=SUCCESS\|FAIL\|PENDING&idempotencyKey=…` 302 |
 
+지원 수단(`methodCode`): `CARD`(카드), `EASY`(간편결제: 휴대폰 번호 + 간편 비밀번호 6자리). 그 밖의 코드는 400 안내 화면(서버 간 `/pg/holds`도 400).
+확정·해제·조회는 `holdIdempotencyKey` 기준이라 수단과 무관하다.
+
 시험용 카드: 아무 번호나 성공. `0000`으로 끝나거나 `4000 0000 0000 0002`면 `CARD_DECLINED`, `1111`로 끝나면 `INSUFFICIENT_FUNDS`.
+
+EASY에도 카드와 같은 거절 규칙을 쓴다. 입력한 휴대폰 번호가 `0000`으로 끝나면 `CARD_DECLINED`, `1111`로 끝나면 `INSUFFICIENT_FUNDS`이고, 그 밖에는 성공이다(계약 7.3에 EASY 전용 failCode가 없어 기존 코드를 그대로 쓴다). 간편 비밀번호는 형식(숫자 6자리)만 보고 저장하지 않는다.
 
 ### 서버 간 API (헤더 `X-Signature` 필수, 본문 바이트 그대로 HMAC-SHA256 hex)
 
