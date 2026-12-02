@@ -1,0 +1,28 @@
+server:
+  port: ${PORT:8090}
+  shutdown: graceful
+
+spring:
+  application:
+    name: tipping-fake-pg
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:h2:file:${PG_DB_PATH:./data/fakepay}
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  thymeleaf:
+    cache: false
+
+pg:
+  shared-secret: ${PG_SHARED_SECRET:local-pg-shared-secret-change-me}
+  callback-url: ${TIPPING_CALLBACK_URL:http://localhost:8080/api/pg/callback}
+  hang-seconds: ${PG_HANG_SECONDS:30}
+  callback:
+    timeout-ms: 3000
+    retry-delays-ms: 1000,2000,4000,8000,16000
