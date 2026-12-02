@@ -1,0 +1,109 @@
+/* FakePay 공통 스타일. 색·크기는 :root 변수만 바꾸면 된다. 디자인 확정 전 임시 스타일. */
+:root {
+  --gray-900: #191F28;
+  --gray-600: #6B7684;
+  --gray-200: #E5E8EB;
+  --gray-50: #F9FAFB;
+  --primary: #0E8A5F;
+  --info: #2F6FED;
+  --danger: #D13438;
+  --warn: #B26A00;
+  --warn-bg: #FFF4E0;
+  --ok-bg: #E6F5EE;
+  --danger-bg: #FDECEC;
+  --radius: 12px;
+  --input-height: 52px;
+  --font: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--gray-900);
+  background: var(--gray-50);
+  line-height: 1.5;
+}
+
+.wordmark { color: var(--info); font-weight: 700; font-size: 18px; letter-spacing: -0.2px; }
+
+.demo-banner {
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+  padding: 10px 16px;
+  text-align: center;
+}
+
+/* ---------- 결제창 (P-01): 모바일 우선 ---------- */
+.pay-page { max-width: 480px; margin: 0 auto; background: #fff; min-height: 100vh; }
+.pay-header { padding: 20px 20px 8px; }
+.pay-amount { padding: 8px 20px 20px; }
+.pay-amount .label { color: var(--gray-600); font-size: 14px; }
+.pay-amount .value { font-size: 28px; font-weight: 700; }
+.pay-form { padding: 0 20px 32px; }
+
+.field { margin-bottom: 20px; }
+.field label { display: block; font-size: 14px; color: var(--gray-600); margin-bottom: 8px; }
+.field input {
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--gray-900);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.field input:focus { outline: 2px solid var(--info); outline-offset: -1px; border-color: transparent; }
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+
+.error-text { color: var(--danger); font-size: 14px; margin: -8px 0 16px; }
+
+.btn {
+  width: 100%;
+  height: var(--input-height);
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--primary);
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn.secondary { background: #fff; color: var(--gray-900); border: 1px solid var(--gray-200); }
+.btn.small { width: auto; height: 40px; padding: 0 16px; font-size: 14px; }
+
+.hint { margin-top: 20px; font-size: 13px; color: var(--gray-600); }
+.hint summary { cursor: pointer; }
+.hint code { background: var(--gray-50); padding: 1px 6px; border-radius: 6px; }
+
+.error-page { padding: 40px 20px; }
+.error-page h1 { font-size: 20px; margin: 0 0 8px; }
+.error-page .code { color: var(--danger); font-weight: 700; font-size: 13px; }
+.error-page p { color: var(--gray-600); }
+
+/* ---------- 장애 주입 패널 (P-02): 데스크톱 ---------- */
+.panel-page { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+.panel-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.panel-head h1 { font-size: 22px; margin: 0; }
+.card { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+.card h2 { font-size: 16px; margin: 0 0 12px; }
+
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.badge.ok { background: var(--ok-bg); color: var(--primary); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.danger { background: var(--danger-bg); color: var(--danger); }
+
+.fault-table { width: 100%; border-collapse: collapse; }
+.fault-table th, .fault-table td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--gray-200); font-size: 14px; vertical-align: middle; }
+.fault-table th { color: var(--gray-600); font-weight: 500; }
+.fault-table input[type=number] { width: 90px; height: 40px; padding: 0 10px; border: 1px solid var(--gray-200); border-radius: 8px; font: inherit; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.type-checks label { margin-right: 16px; font-size: 14px; }
+.note { color: var(--gray-600); font-size: 13px; }

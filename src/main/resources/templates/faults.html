@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FakePay 장애 주입</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/fakepay.css}">
+</head>
+<body>
+<div class="demo-banner">시연용 가짜 결제대행사 · 실제 결제가 일어나지 않아요</div>
+<div class="panel-page">
+  <div class="panel-head">
+    <span class="wordmark">FakePay</span>
+    <h1>장애 주입</h1>
+    <span th:class="${allNormal} ? 'badge ok' : 'badge warn'" id="overall-badge"
+          th:text="${allNormal} ? '전체 정상' : '장애 주입 중'">전체 정상</span>
+    <span class="badge danger" th:if="${holdDown}">헬스 체크 실패 상태</span>
+  </div>
+  <p class="note">요청 종류마다 따로 켭니다. 처리(원장 기록)는 하고 응답만 늦추거나 끊어요. 재시작하면 모두 정상으로 돌아와요.</p>
+
+  <div class="card">
+    <h2>프리셋</h2>
+    <form method="post" th:action="@{/admin/faults/preset}">
+      <div class="type-checks">
+        <label th:each="r : ${rows}"><input type="checkbox" name="types" th:value="${r.type}" checked> <span th:text="${r.type}">HOLD</span></label>
+      </div>
+      <div class="preset-row">
+        <button class="btn small secondary" type="submit" name="preset" th:each="pr : ${presets}"
+                th:value="${pr.name()}" th:text="${pr.label()}">정상</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>요청 종류별 설정</h2>
+    <table class="fault-table">
+      <thead>
+      <tr><th>요청</th><th>상태</th><th>응답 지연(초)</th><th>실패율(%)</th><th>응답 없음</th><th>처리 전 끊기</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="r : ${rows}">
+        <td><strong th:text="${r.type}">HOLD</strong></td>
+        <td><span th:class="'badge ' + ${r.severity}" th:text="${r.label}" th:attr="data-type=${r.type}">정상</span></td>
+        <td><input type="number" name="delaySeconds" min="0" max="120" step="0.5" th:value="${r.delaySeconds}" th:attr="form='f-' + ${r.type}"></td>
+        <td><input type="number" name="failureRatePercent" min="0" max="100" step="1" th:value="${r.failureRatePercent}" th:attr="form='f-' + ${r.type}"></td>
+        <td><input type="checkbox" name="noResponse" value="true" th:checked="${r.noResponse}" th:attr="form='f-' + ${r.type}"></td>
+        <td><input type="checkbox" name="dropBeforeProcessing" value="true" th:checked="${r.dropBeforeProcessing}" th:attr="form='f-' + ${r.type}"></td>
+        <td><button class="btn small" type="submit" th:attr="form='f-' + ${r.type}">저장</button></td>
+      </tr>
+      </tbody>
+    </table>
+    <form th:each="r : ${rows}" method="post" th:id="'f-' + ${r.type}" th:action="@{'/admin/faults/' + ${r.type}}"></form>
+    <p class="note">보류(HOLD)에 응답 없음·실패율 100%·지연 2초 이상을 켜면 /pg/health가 503이 돼요.</p>
+  </div>
+</div>
+</body>
+</html>

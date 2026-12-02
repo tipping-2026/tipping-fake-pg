@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FakePay 오류</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/fakepay.css}">
+</head>
+<body>
+<div class="pay-page">
+  <div class="demo-banner">시연용 가짜 결제대행사 · 실제 결제가 일어나지 않아요</div>
+  <div class="pay-header"><span class="wordmark">FakePay</span></div>
+  <div class="error-page">
+    <div class="code" th:text="${failCode}">INVALID_SIGNATURE</div>
+    <h1>결제창을 열 수 없어요</h1>
+    <p th:text="${message}">오류 설명</p>
+    <p>이 창을 닫고 티핑에서 다시 시도해 주세요.</p>
+  </div>
+</div>
+</body>
+</html>

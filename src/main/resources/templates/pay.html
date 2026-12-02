@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FakePay 결제</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/fakepay.css}">
+</head>
+<body>
+<div class="pay-page">
+  <div class="demo-banner">시연용 가짜 결제대행사 · 실제 결제가 일어나지 않아요</div>
+
+  <div class="pay-header"><span class="wordmark">FakePay</span></div>
+
+  <div class="pay-amount">
+    <div class="label">결제 금액</div>
+    <div class="value" id="amount" th:text="${#numbers.formatInteger(amountValue, 3, 'COMMA')} + '원'">39,000원</div>
+  </div>
+
+  <form class="pay-form" id="pay-form" method="post" th:action="@{/pay}" autocomplete="on">
+    <input type="hidden" name="participationId" th:value="${p.participationId}">
+    <input type="hidden" name="amount" th:value="${p.amount}">
+    <input type="hidden" name="idempotencyKey" th:value="${p.idempotencyKey}">
+    <input type="hidden" name="methodCode" th:value="${p.methodCode}">
+    <input type="hidden" name="returnUrl" th:value="${p.returnUrl}">
+    <input type="hidden" name="callbackUrl" th:value="${p.callbackUrl}">
+    <input type="hidden" name="expiresAt" th:value="${p.expiresAt}">
+    <input type="hidden" name="sig" th:value="${p.sig}">
+
+    <div class="field">
+      <label for="cardNumber">카드 번호</label>
+      <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number"
+             placeholder="0000 0000 0000 0000" maxlength="23" required>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="cardExpiry">유효기간</label>
+        <input id="cardExpiry" name="cardExpiry" type="text" inputmode="numeric" autocomplete="cc-exp"
+               placeholder="MM/YY" maxlength="5" required>
+      </div>
+      <div class="field">
+        <label for="cardCvc">CVC</label>
+        <input id="cardCvc" name="cardCvc" type="text" inputmode="numeric" autocomplete="cc-csc"
+               placeholder="123" maxlength="4" required>
+      </div>
+    </div>
+
+    <p class="error-text" id="form-error" th:if="${error != null}" th:text="${error}" role="alert">오류</p>
+
+    <button class="btn" id="submit-btn" type="submit">결제하기</button>
+
+    <details class="hint">
+      <summary>시연용 카드 번호</summary>
+      <p>아무 숫자나 입력해도 결제돼요.<br>
+        거절: <code>4000 0000 0000 0002</code> 또는 <code>0000</code>으로 끝나는 번호<br>
+        한도 초과: <code>1111</code>로 끝나는 번호</p>
+    </details>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var num = document.getElementById('cardNumber');
+    var exp = document.getElementById('cardExpiry');
+    num.addEventListener('input', function () {
+      var d = num.value.replace(/\D/g, '').slice(0, 19);
+      num.value = d.replace(/(.{4})/g, '$1 ').trim();
+    });
+    exp.addEventListener('input', function () {
+      var d = exp.value.replace(/\D/g, '').slice(0, 4);
+      exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+    });
+    document.getElementById('pay-form').addEventListener('submit', function () {
+      var btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = '결제 중…';
+    });
+  })();
+</script>
+</body>
+</html>
