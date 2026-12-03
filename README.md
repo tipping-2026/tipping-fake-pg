@@ -87,3 +87,15 @@ EASY에도 카드와 같은 거절 규칙을 쓴다. 입력한 휴대폰 번호�
 - **장애 주입**: 지연·응답 없음은 처리(원장 기록)를 한 뒤 적용한다. `dropBeforeProcessing`을 켜면 응답 없음에서 처리도 하지 않는다. 요청 실패는 처리하지 않고 `FAIL INJECTED_FAILURE`를 준다. 설정은 메모리에만 있어 재시작하면 정상으로 돌아온다.
 - **콜백**: 결제창이 보류 결과를 기록한 직후 서명해 보내고(3초 제한), 200이 아니면 1·2·4·8·16초 뒤 최대 5회 재전송(같은 본문·같은 서명). 재전송 일정은 메모리에만 있다. 콜백은 장애 주입 대상이 아니다.
 - 시각은 KST.
+
+## CI/CD
+
+GitHub Actions 워크플로: `.github/workflows/ci-cd.yml`
+
+- **언제**: `main`·`dev`에 push, `main`을 향한 PR, 수동 실행(`workflow_dispatch`). 같은 브랜치의 이전 실행은 새 실행이 시작되면 취소된다.
+- **test**: Java 25(Temurin)로 `./gradlew test`. 테스트는 H2 메모리 DB만 쓰므로 외부 서비스가 필요 없다. 실패하면 `build/reports/tests`를 artifact로 올린다.
+- **image**: `main`에서 test가 통과하면 Dockerfile을 빌드해 GHCR에 올린다.
+  - 주소: `ghcr.io/<소유자(소문자)>/tipping-fake-pg`
+  - 태그: `latest`, 짧은 커밋 해시(예: `sha-1a2b3c4`)
+- GHCR 패키지는 처음 올라가면 비공개다. 서버에서 로그인 없이 받으려면 GitHub의 패키지 설정에서 공개로 바꾸거나, 서버에서 `docker login ghcr.io`를 한다.
+- 서버 배포(SSH 등)는 클라우드가 정해진 뒤 추가한다.
